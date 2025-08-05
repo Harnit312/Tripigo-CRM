@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Partner Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <script src="firebase.js"></script>
+</head>
+<body>
+  <div class="dashboard">
+    <h2>Welcome, Partner</h2>
+    <button onclick="logout()">Logout</button>
+    <div class="stats">
+      <div>Total Bookings: <span id="totalBookings">0</span></div>
+      <div>Total Commission: ₹<span id="totalCommission">0</span></div>
+      <div>Pending Payments: ₹<span id="pendingPayments">0</span></div>
+    </div>
+    <h3>Recent Deals</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Deal ID</th>
+          <th>Package</th>
+          <th>Amount</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="dealsTable"></tbody>
+    </table>
+  </div>
+  <script>
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        window.location.href = 'index.html';
+      } else {
+        loadPartnerData(user.uid);
+      }
+    });
+    function logout() {
+      auth.signOut();
+    }
+    function loadPartnerData(uid) {
+      db.collection('partners').doc(uid).collection('deals').get()
+        .then(snapshot => {
+          let totalBookings = snapshot.size;
+          let totalCommission = 0;
+          let pendingPayments = 0;
+          let tableRows = "";
+          snapshot.forEach(doc => {
+            let deal = doc.data();
+            tableRows += `<tr>
+              <td>${doc.id}</td>
+              <td>${deal.package}</td>
+              <td>₹${deal.amount}</td>
+              <td>${deal.status}</td>
+            </tr>`;
+            totalCommission += deal.commission || 0;
+            if (deal.status === "Pending") {
+              pendingPayments += deal.amount;
+            }
+          });
+          document.getElementById('totalBookings').textContent = totalBookings;
+          document.getElementById('totalCommission').textContent = totalCommission;
+          document.getElementById('pendingPayments').textContent = pendingPayments;
+          document.getElementById('dealsTable').innerHTML = tableRows;
+        });
+    }
+  </script>
+</body>
+</html>
